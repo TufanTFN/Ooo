@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P2P Master Ultimate v4100.0</title>
+    <style>
+        :root { --gold: #f3ba2f; --bg: #0b0e11; --card: #1e2329; --green: #0ecb81; --red: #f6465d; }
+        body { font-family: sans-serif; background: var(--bg); color: #fff; margin: 0; padding: 10px; padding-bottom: 80px; }
+        .container { width: 95%; max-width: 500px; margin: auto; }
+        .card { background: var(--card); padding: 15px; border-radius: 12px; margin-bottom: 12px; border: 1px solid #333; position: relative; }
+        input, select, button { width: 100%; padding: 12px; margin: 5px 0; border-radius: 8px; border: 1px solid #444; background: #2b3139; color: #fff; box-sizing: border-box; }
+        button { background: var(--gold); color: #000; font-weight: bold; border: none; cursor: pointer; }
+        .tab-bar { display: flex; gap: 5px; margin-bottom: 15px; overflow-x: auto; }
+        .tab-btn { flex: 0 0 85px; padding: 10px; background: #333; border-radius: 5px; cursor: pointer; font-size: 10px; text-align: center; }
+        .active { background: var(--gold); color: #000; }
+        .hidden { display: none !important; }
+        .eye { position: absolute; right: 15px; margin-top: 15px; cursor: pointer; color: var(--gold); }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; box-sizing: border-box; }
+        .modal-content { background: var(--card); padding: 20px; border-radius: 12px; border: 1px solid var(--gold); width: 100%; max-height: 80vh; overflow-y: auto; }
+        .receipt-text { font-family: monospace; background: #000; padding: 15px; border-radius: 5px; color: var(--green); white-space: pre-wrap; font-size: 11px; margin: 10px 0; border: 1px solid #333; }
+    </style>
+</head>
+<body>
+
+<div id="auth-ui" class="container">
+    <div id="login-box" class="card">
+        <h3>Login</h3>
+        <input type="email" id="l-email" placeholder="Email">
+        <div style="position:relative"><input type="password" id="l-pass" placeholder="Password"><span class="eye" onclick="tgl('l-pass')">👁️</span></div>
+        <button onclick="auth('login')">SIGN IN</button>
+        <div style="display:flex; justify-content:space-between; font-size:12px; margin-top:10px;">
+            <span onclick="view('signup')" style="color:var(--gold); cursor:pointer;">Register</span>
+            <span onclick="view('forgot')" style="color:#aaa; cursor:pointer;">Forgot?</span>
+        </div>
+    </div>
+
+    <div id="signup-box" class="card hidden">
+        <h3>Create Account</h3>
+        <select id="s-role"><option value="Buyer">I am a Buyer</option><option value="Seller">I am a Seller</option></select>
+        <input id="s-name" placeholder="Full Name">
+        <input id="s-email" placeholder="Email">
+        <div style="position:relative"><input type="password" id="s-pass" placeholder="Password"><span class="eye" onclick="tgl('s-pass')">👁️</span></div>
+        <input id="s-q" placeholder="Security Question (e.g., Mom's name?)">
+        <input id="s-a" placeholder="Your Answer">
+        <p style="font-size:10px; color:#888; text-align:center;">By signing up, you agree to our <span style="color:var(--gold); cursor:pointer;" onclick="document.getElementById('tos-modal').classList.remove('hidden')">Terms of Service</span>.</p>
+        <button onclick="auth('signup')">SIGN UP</button>
+        <p onclick="view('login')" style="text-align:center; font-size:12px; cursor:pointer;">Back to Login</p>
+    </div>
+
+    <div id="forgot-box" class="card hidden">
+        <h3>Account Recovery</h3>
+        <div id="f-step1"><input id="f-email" placeholder="Enter Email"><button onclick="getQ()">NEXT</button></div>
+        <div id="f-step2" class="hidden"><p id="disp-q" style="color:var(--gold)"></p><input id="f-a" placeholder="Your Answer"><button onclick="recov()">RECOVER PASSWORD</button></div>
+        <p onclick="view('login')" style="text-align:center; cursor:pointer; font-size:12px;">Back</p>
+    </div>
+</div>
+
+<div id="main-ui" class="container hidden">
+    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+        <div><b><span id="u-role-disp"></span></b> | Bal: <b id="u-bal-disp">0.00</b><br><small id="u-kyc-disp"></small></div>
+        <button onclick="logout()" style="width:auto; padding:5px 10px; background:#444;">Logout</button>
+    </div>
+
+    <div class="tab-bar">
+        <div class="tab-btn active" onclick="tab(0)">MARKET</div>
+        <div class="tab-btn" id="tab-post-btn" onclick="tab(1)">POST AD</div>
+        <div class="tab-btn" onclick="tab(2)">WALLETS/KYC</div>
+        <div class="tab-btn" onclick="tab(3)">DEPOSIT</div>
+        <div class="tab-btn" onclick="tab(4)">HISTORY</div>
+    </div>
+
+    <div id="tab0"><div id="market-list"></div></div>
+
+    <div id="tab1" class="hidden">
+        <div class="card"><h3>Create Sell Ad</h3><select id="post-coin"></select><input type="number" id="post-price" placeholder="Price"><button onclick="postAd()">PUBLISH AD</button></div>
+    </div>
+
+    <div id="tab2" class="hidden">
+        <div class="card"><h3>Receiving Wallets</h3><div id="wallet-inputs"></div><button onclick="saveWallets()">SAVE ADDRESSES</button></div>
+        <div class="card"><h3>KYC & Bank Info</h3><input id="p-bank" placeholder="Bank Name"><input id="p-acc" placeholder="Account Number"><input id="p-name" placeholder="Account Name"><input id="p-id" placeholder="ID Number"><button onclick="subK()">SUBMIT VERIFICATION</button></div>
+    </div>
+
+    <div id="tab3" class="hidden">
+        <div class="card"><h3>Escrow Deposit</h3><select id="d-coin" onchange="updA()"></select><div style="padding:10px; background:#000; color:var(--gold); font-size:11px;" id="escrow-addr"></div><input type="number" id="d-amt" placeholder="Amount Sent"><button onclick="dep()">I HAVE PAID</button></div>
+    </div>
+
+    <div id="tab4" class="hidden"><div id="hist-list"></div></div>
+</div>
+
+<div id="admin-dash" class="container hidden">
+    <div class="card"><h3>Admin Master Controls</h3><div id="a-sets"></div><button onclick="addSet()">+ New Field</button><button onclick="saveSets()">SAVE SETTINGS</button></div>
+    <div class="card"><h3>Approval Queue</h3><div id="a-tasks"></div></div>
+</div>
+
+<div id="tos-modal" class="modal hidden">
+    <div class="modal-content">
+        <h3>Terms of Service</h3>
+        <p style="font-size: 11px; line-height: 1.6;">1. We act as neutral escrow custodians.<br>2. You are responsible for wallet accuracy.<br>3. KYC is mandatory for all trades.<br>4. Fees are deducted from every trade.</p>
+        <button onclick="document.getElementById('tos-modal').classList.add('hidden')">AGREE & CLOSE</button>
+    </div>
+</div>
+
+<div id="receipt-modal" class="modal hidden">
+    <div class="modal-content">
+        <h3>Transaction Receipt</h3>
+        <div id="receipt-area" class="receipt-text"></div>
+        <button onclick="copyReceipt()">COPY RECEIPT</button>
+        <button onclick="document.getElementById('receipt-modal').classList.add('hidden')" style="background:#444;">CLOSE</button>
+    </div>
+</div>
+
+<script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyIDqNoRhvBmTklg0s6g3PmjX8e1xjP36MuY3Z2qPHFq5NHsdvP989jdAivSA6R0ivQiw/exec";
+    let user, settings, allAds;
+
+    function tgl(id){ const x=document.getElementById(id); x.type=x.type==='password'?'text':'password'; }
+    function view(v){ ['login','signup','forgot'].forEach(i=>document.getElementById(i+'-box').classList.add('hidden')); document.getElementById(v+'-box').classList.remove('hidden'); }
+    function logout(){ localStorage.clear(); location.reload(); }
+
+    async function auth(act){
+        let p = { action: act, role: document.getElementById('s-role').value, email: (document.getElementById('l-email').value||document.getElementById('s-email').value||document.getElementById('f-email').value).toLowerCase(), pass: document.getElementById('l-pass').value||document.getElementById('s-pass').value, name: document.getElementById('s-name').value, secQ: document.getElementById('s-q').value, secA: document.getElementById('s-a').value };
+        const r = await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify(p)});
+        const d = await r.json();
+        if(d.status==='ok') { alert("Success!"); view('login'); }
+        else if(d.status==='user'||d.status==='admin'){ user=d.user||{email:p.email}; user.pass=p.pass; localStorage.setItem('p2p_sess', JSON.stringify(user)); location.reload(); }
+        else alert(d.msg);
+    }
+
+    async function call(act, extra={}){
+        let p = { action: act, email: user.email, ...extra };
+        const r = await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify(p)});
+        const d = await r.json();
+        if(d.status==='user'){
+            user=d.user; settings=d.settings;
+            document.getElementById('auth-ui').classList.add('hidden'); document.getElementById('main-ui').classList.remove('hidden');
+            document.getElementById('u-role-disp').innerText = user.role;
+            document.getElementById('u-bal-disp').innerText = parseFloat(user.bal).toFixed(2);
+            document.getElementById('u-kyc-disp').innerText = "Account: " + user.kyc;
+            if(user.role === 'Buyer') document.getElementById('tab-post-btn').classList.add('hidden');
+            renderMkt(d.allAds); renderWalletInputs(); renderHist(d.history); loadSets();
+        } else if(d.status==='admin'){
+            document.getElementById('auth-ui').classList.add('hidden'); document.getElementById('admin-dash').classList.remove('hidden');
+            renderAdmin(d);
+        }
+    }
+
+    function renderWalletInputs(){
+        const saved = JSON.parse(user.multiWallets || "{}");
+        let h = ""; for(let k in settings) if(k!=='Commission') h += `<div style="display:flex; gap:5px; margin-bottom:5px;"><span>${k}:</span><input class="uw" data-coin="${k}" value="${saved[k]||''}" placeholder="Receiving Addr"></div>`;
+        document.getElementById('wallet-inputs').innerHTML = h || "Add Coins in Admin Settings First.";
+    }
+
+    function saveWallets(){
+        let w = {}; document.querySelectorAll('.uw').forEach(i => w[i.dataset.coin] = i.value);
+        call('saveWallets', {wallets: w}); alert("Saved!");
+    }
+
+    function renderMkt(ads){
+        let h = ""; ads.slice(1).forEach(ad=>{ h += `<div class="card"><b>${ad[2]}</b> at ${ad[3]}<br><small>Seller: ${ad[1]}</small><br><button onclick="buy('${ad[2]}')">BUY NOW</button></div>`; });
+        document.getElementById('market-list').innerHTML = h || "No Active Ads";
+    }
+
+    function renderAdmin(d){
+        let s = ""; for(let k in d.settings) s += `<div style="display:flex"><input class="sk" value="${k}"><input class="sv" value="${d.settings[k]}"></div>`;
+        document.getElementById('a-sets').innerHTML = s;
+        let t = ""; 
+        d.trans.forEach(r=>{ if(r[5]==='Pending') t += `<div class="card">${r[4]}: ${r[1]} (${r[2]} ${r[3]})<br><small>Target: ${r[8]}</small><br><button onclick="call('approveDeposit',{id:'${r[0]}'})">RELEASE FUNDS</button><button onclick="showReceipt('${r[0]}')" style="background:#444; margin-top:5px;">RECEIPT</button></div>`; });
+        d.users.forEach(u=>{ if(u[6]==='Pending') t += `<div class="card"><b>KYC:</b> ${u[4]} (${u[5]})<br><small>Bank: ${u[8]} | Acc: ${u[9]}<br>ID: ${u[12]}</small><br><button onclick="call('verifyUser',{targetEmail:'${u[0]}'})">VERIFY ACCOUNT</button></div>`; });
+        document.getElementById('a-tasks').innerHTML = t || "Queue Empty.";
+    }
+
+    function buy(coin){
+        const saved = JSON.parse(user.multiWallets || "{}");
+        if(!saved[coin]) return alert("Go to WALLETS tab and add your " + coin + " address first!");
+        if(user.kyc!=='Verified') return alert("KYC Required!");
+        call('buyRequest',{coin:coin, amt: prompt("Amount:"), targetWallet: saved[coin]}); alert("Request Sent!");
+    }
+
+    async function showReceipt(id){
+        const r = await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify({action:'getReceipt',id:id})});
+        const d = await r.json();
+        if(d.status==='ok'){ document.getElementById('receipt-area').innerText = d.receipt; document.getElementById('receipt-modal').classList.remove('hidden'); }
+    }
+
+    function copyReceipt(){ navigator.clipboard.writeText(document.getElementById('receipt-area').innerText); alert("Copied!"); }
+    function subK(){ call('updateProfile',{bankName:document.getElementById('p-bank').value, accNum:document.getElementById('p-acc').value, accName:document.getElementById('p-name').value, idType:'ID', idNum:document.getElementById('p-id').value}); alert("Submitted!"); }
+    function postAd(){ if(user.kyc!=='Verified') return alert("KYC Required!"); call('postAd',{coin:document.getElementById('post-coin').value, price:document.getElementById('post-price').value}); alert("Ad Live!"); }
+    function renderHist(hist){ let h = ""; hist.reverse().forEach(r=>{ h += `<div class="card" style="font-size:12px;"><b>${r[4]}</b>: ${r[2]} ${r[3]} (${r[5]})<br><small>${new Date(r[6]).toLocaleDateString()}</small></div>`; }); document.getElementById('hist-list').innerHTML = h; }
+    function loadSets(){ const d=document.getElementById('d-coin'), p=document.getElementById('post-coin'); d.innerHTML=""; p.innerHTML=""; for(let k in settings) if(k!=='Commission'){ let o=`<option>${k}</option>`; d.innerHTML+=o; p.innerHTML+=o; } updA(); }
+    function updA(){ document.getElementById('escrow-addr').innerText = "Escrow: " + (settings[document.getElementById('d-coin').value] || "Select Coin"); }
+    function dep(){ call('buyRequest',{coin:document.getElementById('d-coin').value, amt:document.getElementById('d-amt').value, targetWallet:'ESCROW_DEPOSIT'}); alert("Notified!"); }
+    function addSet(){ let d=document.createElement('div'); d.style.display="flex"; d.innerHTML=`<input class="sk" placeholder="Key"><input class="sv" placeholder="Value">`; document.getElementById('a-sets').appendChild(d); }
+    function saveSets(){ let s={}; document.querySelectorAll('.sk').forEach((k,i)=>{ s[k.value]=document.querySelectorAll('.sv')[i].value; }); call('updateSettings',{settings:s}); alert("Updated!"); }
+    function tab(n){ [0,1,2,3,4].forEach(i=>document.getElementById('tab'+i).classList.toggle('hidden', i!==n)); document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active', i===n)); }
+    async function getQ(){ const r=await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify({action:'getSecQuestion',email:document.getElementById('f-email').value})}); const d=await r.json(); if(d.status==='ok'){ document.getElementById('disp-q').innerText=d.question; document.getElementById('f-step1').classList.add('hidden'); document.getElementById('f-step2').classList.remove('hidden'); } }
+    async function recov(){ const r=await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify({action:'recoverPass',email:document.getElementById('f-email').value, secA:document.getElementById('f-a').value})}); const d=await r.json(); if(d.status==='ok') alert("Pass: " + d.pass); }
+
+    window.onload = () => { const s=localStorage.getItem('p2p_sess'); if(s){ user=JSON.parse(s); call('login',{email:user.email, pass:user.pass}); } };
+</script>
+</body>
+</html>
